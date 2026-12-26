@@ -1,235 +1,184 @@
-# AI-CloudGallery
+# AI Cloud Gallery · 跨境电商素材中台
 
-> 基于 Spring Boot 的跨境电商素材中台，面向多平台出海业务，提供商品素材资产管理、四平台规格校验、AI 素材异步渲染、素材覆盖率与缺口分析等能力。
+面向跨境电商运营团队的商品图片管理与生产平台。围绕店铺、SKU 和目标平台管理素材，支持 AI 异步生成、人工审核、规格校验、缺口分析和 ZIP 交付。
 
-## 项目简介
-
-AI-CloudGallery 是一个面向跨境电商场景的素材中台后端服务，采用主流 Java 技术栈构建。跨境店铺（亚马逊 / Shopee / TikTok Shop / Temu）在商品上架与运营中需要大量重复处理商品图片，本项目以「商品 + SKU + 素材」为核心数据模型，将图片作为可复用的素材资产统一管理：
-
-- **素材资产化**：素材按类型（主图 / 场景图 / 白底图等）与商品 SKU 绑定，多空间隔离管理，支持审核、协同编辑
-- **平台合规**：内置四平台素材规格校验引擎，按目标平台的尺寸/比例/格式要求校验素材
-- **AI 生产线**：智能抠图、白底合规图、AI 场景图、规格适配等渲染能力以异步任务形式提供
-- **经营洞察**：按平台计算素材覆盖率与缺口清单，帮助运营快速补齐上架素材
-
-底座能力延续图片中台通用架构：多空间权限体系（Sa-Token）、WebSocket + Disruptor 实时协同编辑、ShardingSphere 分库分表、腾讯云 COS 对象存储、Redis + Caffeine 多级缓存。
-
-## 技术栈
-
-| 技术 | 版本 | 说明 |
-|------|------|------|
-| Spring Boot | 2.7.6 | Web 应用框架 |
-| MyBatis Plus | 3.5.3.1 | ORM 持久层框架 |
-| MySQL | 8.x | 关系型数据库 |
-| Redis | 5.x+ | 缓存与会话存储 |
-| Sa-Token | 1.39.0 | 权限认证框架 |
-| ShardingSphere | 5.2.0 | 分库分表中间件 |
-| WebSocket | - | 实时通信协议 |
-| Disruptor | 3.4.2 | 高性能异步队列 |
-| 腾讯云 COS | 5.6.227 | 对象存储服务 |
-| 阿里云 AI | - | AI 图像处理（扩图/抠图/场景图） |
-| Knife4j | 4.4.0 | API 文档生成 |
-| Hutool | 5.8.26 | Java 工具类库 |
-| Caffeine | 3.1.8 | 本地缓存（二级缓存） |
-| JMeter | 5.x | 缓存与接口压测 |
-| Lombok | 1.18.34 | 代码简化 |
-
-## 项目结构
-
-```
-com.hhk.picturebacked
-├── annotation          # 自定义注解（权限校验等）
-├── aop                 # AOP 切面（权限拦截）
-├── api                 # 第三方 API 对接
-│   ├── Aliyunimage     # 阿里云 AI（扩图/抠图/场景图渲染）
-│   └── imageSearch     # 搜狗图片搜索
-├── auth                # Sa-Token 权限认证模块
-├── commom              # 公共封装（统一响应、分页、工具）
-├── config              # 项目配置（MyBatisPlus、COS、JSON）
-├── constant            # 常量定义
-├── consumer            # 异步任务消费者（AI 素材渲染）
-├── controller          # 控制层（REST API 接口）
-├── exception           # 全局异常处理
-├── manager             # 业务管理器
-│   ├── sharding        # 动态分片管理
-│   ├── upload          # 素材上传策略（文件/URL）
-│   └── websocket       # WebSocket + Disruptor 实时协作
-├── mapper              # 数据访问层（MyBatis Plus）
-├── model               # 数据模型
-│   ├── dto             # 数据传输对象
-│   ├── entity          # 数据库实体（User/Picture/Space/Product/AiTask 等）
-│   ├── enums           # 枚举定义（素材类型/平台/规格/AI 任务等）
-│   └── vo              # 视图对象
-├── service             # 业务逻辑层
-│   └── impl            # 业务实现
-└── utils               # 工具类
-```
+仓库 [AI-CloudGallery](https://github.com/keluoluo-ha/AI-CloudGallery.git)
 
 ## 核心功能
 
-### 用户模块
-- 用户注册 / 登录 / 注销
-- 用户信息管理与权限控制
+- **店铺与权限**：复用空间模型管理个人和团队店铺，按角色控制素材查看、上传、编辑及成员管理。
+- **商品与素材**：维护店铺 SKU，绑定原图、素材类型、平台及来源图片，支持上传、搜索和协同编辑。
+- **AI 生成**：通过阿里云图像处理接口提交抠图、白底图和场景图任务，使用 RabbitMQ 异步消费并查询状态。
+- **平台校验**：内置 Amazon、Shopee、TikTok Shop、Temu 的项目规格规则，检查尺寸、比例、格式和文件大小。
+- **审核与分析**：AI 产物进入待审核状态。仅审核通过且满足规格的素材计入齐备率，缺口看板支持选择原图补图。
+- **平台交付**：按店铺和平台导出合格素材 ZIP，文件按 SKU、平台、类型和序号命名。
 
-### 商品与 SKU 模块
-- 商品管理（创建 / 编辑 / 查询 / 状态流转）
-- 商品 SKU 管理与素材绑定，图片可挂载到具体商品
+## 系统架构
 
-### 素材模块
-- 素材上传（支持文件上传与 URL 抓取），按素材类型（主图 / 场景图 / 白底图等）归类
-- 素材查询、编辑、删除与审核流程
-- 以图搜图（搜狗图片搜索）、颜色相似素材搜索
-- AI 智能扩图（阿里云 AI）
-- 素材浏览量异步削峰计数
-
-### 平台规格校验
-- 内置亚马逊 / Shopee / TikTok Shop / Temu 四平台素材规格库（尺寸 / 比例 / 格式）
-- 规格校验引擎：对指定素材按目标平台输出校验结果
-
-### AI 素材渲染
-- 异步渲染任务：智能抠图（透明底）、白底合规图、AI 场景图、规格适配（本地尺寸处理）
-- 任务全生命周期管理：创建、排队、执行、状态查询，配合消息消费者异步处理
-
-### 空间模块
-- 空间创建与管理（公有/私有）
-- 空间级别与容量控制
-- 空间成员管理与权限分配
-- 空间数据分析（分类/标签/大小/使用率/用户/排名）
-
-### 平台素材分析
-- 平台素材覆盖率分析：按四平台齐备规则计算各商品素材齐备率
-- 素材缺口分析：输出缺失素材类型清单，指导补齐上架素材
-
-### 实时协作模块
-- WebSocket 长连接通信
-- Disruptor 高性能异步事件处理
-- 素材实时协同编辑
-
-## 快速启动
-
-### 环境准备
-
-- JDK 11+
-- Maven 3.6+
-- MySQL 8.0+
-- Redis 5.0+
-
-### 数据库初始化
-
-1. 创建数据库：
-```sql
-CREATE DATABASE yu_picture DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```mermaid
+flowchart TB
+  U[运营人员 / 审核人员 / 店铺管理员] --> UI[Vue 3 前端]
+  UI -->|HTTP / REST| API[Spring Boot API]
+  UI <-->|WebSocket| WS[协同编辑]
+  API --> AUTH[Sa-Token / 店铺权限]
+  AUTH --> BIZ[商品与素材服务]
+  BIZ --> RULE[规格校验 / 审核 / 缺口分析]
+  RULE --> ZIP[ZIP 交付]
+  BIZ --> ORM[MyBatis-Plus / ShardingSphere]
+  RULE --> ORM
+  ORM --> DB[(MySQL)]
+  API --> CACHE[(Redis / 会话与缓存)]
+  API --> LOCAL[Caffeine 本地缓存]
+  WS --> DIS[Disruptor]
+  BIZ --> COS[(腾讯云 COS)]
+  ZIP --> COS
+  API --> TASK[AI 任务服务]
+  TASK --> ORM
+  TASK --> MQ[RabbitMQ]
+  MQ --> WORK[AI 任务消费者]
+  WORK --> AI[阿里云图像处理]
+  WORK --> BIZ
+  API --> VIEW[浏览量消息]
+  VIEW --> MQ
+  MQ --> COUNT[浏览量消费者]
+  COUNT --> CACHE
 ```
 
-2. 执行初始化脚本：
-- `src/main/resources/db/01_ecommerce_schema.sql`（电商化基础设施：商品/SKU 数据层）
-- `src/main/resources/db/02_ai_task_schema.sql`（AI 渲染任务表）
+## 商品素材业务流程
 
-3. 修改 `application.yml` 中的数据库配置：
-```yaml
-spring:
-  datasource:
-    url: jdbc:mysql://localhost:3306/yu_picture
-    username: root
-    password: 你的密码
+```mermaid
+flowchart TD
+  A[创建店铺与 SKU] --> B[上传并绑定原图]
+  B --> C[选择目标平台]
+  C --> D[计算规格合格且审核通过的素材缺口]
+  D --> E{存在缺口?}
+  E -->|是| F[选择原图和素材类型]
+  F --> G[提交 AI 任务]
+  G --> H[RabbitMQ 消费 / 云端生成]
+  H --> I{生成成功?}
+  I -->|否| J[查看失败原因并重试]
+  J --> G
+  I -->|是| K[素材进入待审核]
+  K --> L{人工审核}
+  L -->|驳回| F
+  L -->|通过| M[校验平台规格]
+  M --> D
+  E -->|否| N[按平台导出 ZIP]
 ```
 
-### 配置 Redis
+## 技术栈
 
-确保 Redis 服务已启动，并修改配置：
-```yaml
-spring:
-  redis:
-    host: 127.0.0.1
-    port: 6379
+```mermaid
+flowchart LR
+  subgraph Frontend[前端]
+    V[Vue 3 / TypeScript]
+    UI[Ant Design Vue]
+    BUILD[Vite / Axios / Pinia / Vue Router]
+    CHART[ECharts]
+  end
+  subgraph Backend[后端]
+    J[Java 11 / Spring Boot 2.7]
+    P[MyBatis-Plus / ShardingSphere]
+    S[Sa-Token / Spring Session]
+    W[WebSocket / Disruptor]
+    DOC[Knife4j]
+  end
+  subgraph Infra[数据与集成]
+    DB[(MySQL)]
+    R[(Redis)]
+    C[Caffeine]
+    M[RabbitMQ]
+    O[腾讯云 COS]
+    A[阿里云 AI]
+  end
+  Frontend --> Backend
+  P --> DB
+  S --> R
+  J --> C
+  J --> M
+  J --> O
+  M --> A
 ```
 
-### 配置腾讯云 COS（可选）
+## 目录结构
 
-在 `application.yml` 中配置对象存储：
-```yaml
-cos:
-  client:
-    host: https://你的bucket.myqcloud.com
-    secretId: ${SECRETID}
-    secretKey: ${SECRETKEY}
-    region: ${REGION}
-    bucket: 你的bucket名
+```text
+当前仓库/                       Java 后端
+  src/main/java/.../
+    controller/                 REST 接口
+    service/                    商品、素材、审核、交付及 AI 业务
+    consumer/                   RabbitMQ 消费者
+    auth/                       店铺权限
+    manager/                    上传、分片及协同管理
+    model/                      实体、DTO、枚举与 VO
+  src/main/resources/
+    application.yml             服务配置
+    db/                         电商与 AI 任务增量 SQL
+  src/test/                     后端测试
+../picture-frontend/            Vue 前端（独立工作目录，需单独获取）
+  src/pages/                    工作台、店铺与分析页面
+  src/components/               缺口看板、生成弹窗等
+  src/api/                      API 封装
+../改造说明.md                  本地改造设计记录
+../T8-验收报告.md               本地历史联调记录
+../t8_acceptance.py             本地历史验收脚本
 ```
 
-### 配置阿里云 AI（可选）
+## 本地运行
 
-```yaml
-aliYunAi:
-  apiKey: ${SECRETKEY}
-```
+### 依赖
 
-### 运行项目
+准备 JDK 11、Maven、Node.js、MySQL、Redis、RabbitMQ。真实图片上传和 AI 生成还需要腾讯云 COS 与阿里云 AI 的有效配置。
+
+### 数据库
+
+创建 `yu_picture` 数据库，先导入图库基础表结构，再执行 `src/main/resources/db/01_ecommerce_schema.sql` 和 `02_ai_task_schema.sql`。增量 SQL 依赖已有的 picture 等基础表。已有数据库执行前请备份并核对字段及分表结构。
+
+### 后端
+
+通过环境变量配置数据库密码和云服务凭据。配置项以 `application.yml` 为准，包括 `DB_PASSWORD`、`SECRETID`、`SECRETKEY`、`REGION`、`COS_BUCKET`、`COS_HOST`、`API_KEY`。根据环境调整 Redis 和 RabbitMQ 连接配置。不要提交密钥。
 
 ```bash
-# 克隆项目
-git clone https://github.com/keluoluo-ha/AI-CloudGallery.git
-
-# 进入项目目录
-cd AI-CloudGallery
-
-# 编译运行
+cd .
 mvn spring-boot:run
 ```
 
-项目启动后访问：
-- API 接口文档：`http://localhost:8123/api/doc.html`
-- 基础路径：`http://localhost:8123/api`
+默认 API 地址为 `http://localhost:8123/api`。
 
-## 接口文档
+### 前端
 
-项目集成 Knife4j 自动生成 API 文档，启动后访问：
-
-```
-http://localhost:8123/api/doc.html
+```bash
+cd picture-frontend
+npm ci
+npm run dev
 ```
 
-## 分节提交记录
+打开 Vite 输出的地址。开发代理指向 `http://localhost:8123`。
 
-项目按模块分节点提交，清晰呈现开发演进过程：
+```bash
+npm run type-check
+npm run build-only
+```
 
-| 序号 | Commit 内容 |
-|------|-------------|
-| 1 | 初始化项目 - SpringBoot 脚手架、pom 依赖及配置文件 |
-| 2 | 新增公共基础模块 - 统一响应、异常处理、常量定义 |
-| 3 | 新增配置层 - SpringBoot 配置、COS 客户端、AOP 权限拦截注解 |
-| 4 | 新增数据模型层 - 实体类及枚举定义 |
-| 5 | 新增用户 DTO 层 - 用户注册/登录/查询/更新请求对象 |
-| 6 | 新增图片 DTO 层 - 图片上传/查询/编辑/审核及 AI 扩图请求对象 |
-| 7 | 新增空间 DTO 层 - 空间管理/分析/成员请求对象 |
-| 8 | 新增 VO 视图层 - 展示对象及空间分析响应 |
-| 9 | 新增 Mapper 数据访问层及 Sa-Token 权限认证模块 |
-| 10 | 新增第三方 API 对接 - 阿里云 AI 扩图及搜狗图片搜索接口 |
-| 11 | 新增 Manager 管理层 - COS 存储、图片上传、WebSocket 实时协作(Disruptor 异步)及工具类 |
-| 12 | 新增 Service 业务层及 Controller 接口层 - 完成用户/图片/空间/空间成员/分析完整 CRUD 及业务逻辑 |
-| 13 | 电商化基础设施与商品数据层 - 商品实体、Product 数据层及电商库表 |
-| 14 | 商品 SKU 管理与图片绑定商品 - SKU 素材挂载、枚举接口与查询能力 |
-| 15 | 四平台素材规格校验引擎 - 平台规格库、规格校验接口与结果视图 |
-| 16 | AI 素材异步渲染任务 - 抠图/白底/场景图/规格适配任务与异步消费者 |
-| 17 | 图片浏览量异步削峰计数模块 |
-| 18 | 素材平台覆盖率与缺口分析复用 - 覆盖率/缺口分析接口与平台齐备规则 |
-| 19 | 二级缓存压测 - JMeter 缓存基准测试脚本 |
+当前完整构建的类型检查仍有历史错误。Vite 打包可单独执行，发布前需处理类型错误。
 
-## 项目亮点
+## 使用流程
 
-- **电商化素材模型**：以「商品 + SKU + 素材类型」组织图片资产，贴合跨境电商上架与运营流程
-- **四平台规格校验**：内置亚马逊 / Shopee / TikTok Shop / Temu 规格库，上架前即完成素材合规校验
-- **AI 素材生产线**：抠图、白底合规、场景图、规格适配全部走异步任务，削峰填谷不阻塞主流程
-- **覆盖率与缺口分析**：按平台齐备规则计算素材齐备率并输出缺口清单，运营补料有据可依
-- **分库分表**：基于 ShardingSphere 实现素材表按空间 ID 动态分片，支撑海量数据存储
-- **高性能异步处理**：WebSocket 协同编辑场景引入 Disruptor 无锁队列，浏览量计数异步削峰
-- **多级缓存与压测**：Caffeine + Redis 二级缓存，配套 JMeter 基准压测脚本
-- **Sa-Token 权限体系**：细粒度空间权限控制，支持角色级别的访问管理
-- **多级存储策略**：支持本地文件与 URL 两种素材上传方式
+1. 登录并创建或进入店铺。
+2. 创建 SKU，上传商品原图并绑定商品。
+3. 在素材缺口看板选择平台和素材类型，确认原图后提交 AI 任务。
+4. 在素材详情中审核生成结果。
+5. 查看齐备率，在店铺页选择平台导出 ZIP。
 
-## 开源协议
+## 验证
 
-[MIT License](LICENSE)
+```bash
+cd .
+mvn -Dtest=DeliveryServiceTest test
+```
 
----
+交付规则测试覆盖审核状态、尺寸、格式、TikTok 竖图及 ZIP 命名。真实 COS、消息队列和 AI 调用需要配置服务后进行端到端验证。历史验收记录位于本地工作区的 T8-验收报告.md。
 
-> 项目作者：[@keluoluo-ha](https://github.com/keluoluo-ha)
+## 规则说明
+
+平台规则集中在后端枚举中，需根据实际运营地区、类目及平台最新要求维护。白底、拼图和文字等视觉要求由审核人员确认。历史 WebP 图片不会自动转换为 JPG，需重新生成或上传符合规格的素材后交付。
