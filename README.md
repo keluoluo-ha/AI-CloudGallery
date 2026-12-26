@@ -103,7 +103,7 @@ flowchart LR
 ## 目录结构
 
 ```text
-当前仓库/                       Java 后端
+./                              Java 后端
   src/main/java/.../
     controller/                 REST 接口
     service/                    商品、素材、审核、交付及 AI 业务
@@ -115,13 +115,13 @@ flowchart LR
     application.yml             服务配置
     db/                         电商与 AI 任务增量 SQL
   src/test/                     后端测试
-../picture-frontend/            Vue 前端（独立工作目录，需单独获取）
+picture-frontend/               Vue 前端
   src/pages/                    工作台、店铺与分析页面
   src/components/               缺口看板、生成弹窗等
   src/api/                      API 封装
-../改造说明.md                  本地改造设计记录
-../T8-验收报告.md               本地历史联调记录
-../t8_acceptance.py             本地历史验收脚本
+
+
+
 ```
 
 ## 本地运行
@@ -177,7 +177,7 @@ cd .
 mvn -Dtest=DeliveryServiceTest test
 ```
 
-交付规则测试覆盖审核状态、尺寸、格式、TikTok 竖图及 ZIP 命名。真实 COS、消息队列和 AI 调用需要配置服务后进行端到端验证。历史验收记录位于本地工作区的 T8-验收报告.md。
+交付规则测试覆盖审核状态、尺寸、格式、TikTok 竖图及 ZIP 命名。真实 COS、消息队列和 AI 调用需要配置服务后进行端到端验证。
 
 ## 规则说明
 
