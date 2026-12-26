@@ -247,6 +247,11 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             uploadPathPrefix = uploadPathPrefix + "/ai";
         }
 
+        // 店铺文件先上传再绑定平台，上传时即生成 JPG 交付版本。
+        if (spaceId != null && spaceId > 0) {
+            uploadPathPrefix += "/delivery";
+        }
+
         // 选择上传模板
         PictureUploadResouse picturetemplate = filePictureUploadResouse;
         if (inputResourse instanceof String) {

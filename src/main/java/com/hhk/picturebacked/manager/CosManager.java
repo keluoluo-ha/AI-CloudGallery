@@ -39,16 +39,17 @@ public class CosManager {
         picOperations.setIsPicInfo(1);
         List<PicOperations.Rule> ruleList = new ArrayList<>();
 
-        // 1. 转 webp
+        // 店铺交付图使用 JPG，预览缩略图仍用 WebP
         // 注意：PicOperations.Rule.fileId 是相对于「源对象所在目录」的路径，
         //      不能带目录前缀，否则 COS 会拼成 目录/目录/xxx.webp（路径重复）。
         //      这里只取文件名，产物就落在源对象同目录下。
         String webpKey = toWebpKey(objectKey);
-        PicOperations.Rule webpRule = new PicOperations.Rule();
-        webpRule.setBucket(cosClientConfig.getBucket());
-        webpRule.setFileId(webpKey);
-        webpRule.setRule("imageMogr2/format/webp");
-        ruleList.add(webpRule);
+        PicOperations.Rule outputRule = new PicOperations.Rule();
+        outputRule.setBucket(cosClientConfig.getBucket());
+        boolean delivery = objectKey.startsWith("space/") && objectKey.contains("/delivery/");
+        outputRule.setFileId(delivery ? webpKey.replace(".webp", "_delivery.jpg") : webpKey);
+        outputRule.setRule("imageMogr2/format/" + (delivery ? "jpg" : "webp"));
+        ruleList.add(outputRule);
 
         // 2. 生成缩略图 （只有文件>2KB才生成）
         if (file.length() > 2 * 1024) {

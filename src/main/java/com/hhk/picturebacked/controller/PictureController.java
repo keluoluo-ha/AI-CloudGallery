@@ -53,6 +53,15 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Arrays;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.zip.ZipOutputStream;
+import com.hhk.picturebacked.model.entity.Product;
+import com.hhk.picturebacked.service.DeliveryService;
+import com.hhk.picturebacked.service.ProductService;
+import com.hhk.picturebacked.service.PlatformSpecService;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -61,6 +70,49 @@ import java.util.concurrent.TimeUnit;
 @RestController
 @RequestMapping("/picture")
 public class PictureController {
+
+    @Resource
+    private DeliveryService deliveryService;
+    @Resource
+    private ProductService productService;
+    @Resource
+    private PlatformSpecService specs;
+
+    @GetMapping("/export")
+    public void export(@RequestParam Long spaceId, @RequestParam String platform,
+                       HttpServletRequest request, HttpServletResponse response) throws IOException {
+        User user = userService.getLoginUser(request);
+        Space space = spaceService.getById(spaceId);
+        ThrowUtils.throwIf(space == null, ErrorCode.NOT_FOUND_ERROR);
+        ThrowUtils.throwIf(!spaceUserAuthManager.getPermissionList(space, user)
+                .contains(SpaceUserPermissionConstant.PICTURE_VIEW), ErrorCode.NO_AUTH_ERROR);
+        ThrowUtils.throwIf(specs.getSpec(platform) == null, ErrorCode.PARAMS_ERROR);
+        Map<Long, String> skus = new HashMap<>();
+        for (Product product : productService.lambdaQuery().eq(Product::getSpaceId, spaceId).list()) {
+            skus.put(product.getId(), product.getSku());
+        }
+        List<Picture> pictures = deliveryService.eligible(spaceId, platform);
+        pictures.removeIf(pic -> !skus.containsKey(pic.getProductId()));
+        ThrowUtils.throwIf(pictures.isEmpty(), ErrorCode.NOT_FOUND_ERROR, "该平台暂无审核通过且符合规格的素材");
+
+        // 全部对象下载成功后才发送响应，避免交付残缺的压缩包。
+        Path archive = Files.createTempFile("sku-", ".zip");
+        try {
+            try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(archive))) {
+                deliveryService.writeArchive(zip, pictures, skus, pic -> {
+                    String key = CosUrlUtils.extractObjectKey(pic.getUrl(), cosClientConfig.getHost());
+                    return cosManager.downloadCOS(key).getObjectContent();
+                });
+            }
+            response.setContentType("application/zip");
+            response.setHeader("Cache-Control", "no-store");
+            response.setHeader("Content-Disposition", "attachment; filename=" + platform + ".zip");
+            response.setContentLengthLong(Files.size(archive));
+            Files.copy(archive, response.getOutputStream());
+        } finally {
+            Files.deleteIfExists(archive);
+        }
+    }
 
     @Resource
     public UserService userService;
