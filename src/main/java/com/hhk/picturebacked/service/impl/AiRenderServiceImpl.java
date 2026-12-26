@@ -79,6 +79,11 @@ public class AiRenderServiceImpl extends ServiceImpl<AiTaskMapper, AiTask>
     @Resource
     private UserService userService;
 
+    @Resource
+    private com.hhk.picturebacked.service.SpaceService spaceService;
+    @Resource
+    private com.hhk.picturebacked.auth.SpaceUserAuthManager permissions;
+
     @Override
     public Long createTask(AiRenderCreateRequest request, User loginUser) {
         ThrowUtils.throwIf(request == null, ErrorCode.PARAMS_ERROR);
@@ -106,6 +111,12 @@ public class AiRenderServiceImpl extends ServiceImpl<AiTaskMapper, AiTask>
         Picture sourcePicture = pictureService.getById(sourcePictureId);
         ThrowUtils.throwIf(sourcePicture == null, ErrorCode.NOT_FOUND_ERROR, "原图不存在");
         Long spaceId = sourcePicture.getSpaceId() == null ? 0L : sourcePicture.getSpaceId();
+
+        if (spaceId > 0) {
+            com.hhk.picturebacked.model.entity.Space shop = spaceService.getById(spaceId);
+            ThrowUtils.throwIf(shop == null || !permissions.getPermissionList(shop, loginUser).contains(
+                    com.hhk.picturebacked.auth.model.SpaceUserPermissionConstant.PICTURE_EDIT), ErrorCode.NO_AUTH_ERROR);
+        }
 
         // 幂等：同一 源图+类型+平台+模板 已有未完成任务，直接返回
         String requestKey = buildRequestKey(request);
@@ -298,6 +309,7 @@ public class AiRenderServiceImpl extends ServiceImpl<AiTaskMapper, AiTask>
         sb.append(request.getSourcePictureId()).append("_");
         sb.append(request.getType()).append("_");
         sb.append(StrUtil.isBlank(request.getPlatform()) ? "COMMON" : request.getPlatform()).append("_");
+        sb.append(StrUtil.blankToDefault(request.getAssetType(), "AUTO")).append("_");
         sb.append(StrUtil.blankToDefault(request.getTemplate(), "NONE"));
         return sb.toString();
     }

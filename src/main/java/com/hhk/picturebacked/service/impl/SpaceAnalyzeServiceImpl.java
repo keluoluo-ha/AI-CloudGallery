@@ -55,6 +55,20 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
     @Resource
     public ProductService productService;
 
+    @Resource
+    private com.hhk.picturebacked.service.DeliveryService deliveryService;
+
+    @Resource
+    private com.hhk.picturebacked.auth.SpaceUserAuthManager permissions;
+
+    private void checkBoardAccess(Long spaceId, User user) {
+        ThrowUtils.throwIf(spaceId == null, ErrorCode.PARAMS_ERROR);
+        Space space = spaceService.getById(spaceId);
+        ThrowUtils.throwIf(space == null, ErrorCode.NOT_FOUND_ERROR);
+        ThrowUtils.throwIf(!permissions.getPermissionList(space, user).contains(
+                com.hhk.picturebacked.auth.model.SpaceUserPermissionConstant.PICTURE_VIEW), ErrorCode.NO_AUTH_ERROR);
+    }
+
     @Override
     public SpaceUsageAnalyzeResponse SpaceAnalyzeUsage(SpaceUsageAnalyzeRequest spaceUsageAnalyzeRequest, User loginUser) {
         //参数校验
@@ -261,7 +275,7 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
     @Override
     public List<SpaceCoverageAnalyzeResponse> getSpaceCoverageAnalyze(SpaceCoverageAnalyzeRequest request, User loginUser) {
         ThrowUtils.throwIf(request == null, ErrorCode.PARAMS_ERROR);
-        checkAnalyzeAuth(request, loginUser);
+        checkBoardAccess(request.getSpaceId(), loginUser);
         // 公共图库/全部空间不支持 SKU 维度分析（SKU 归属具体店铺）
         ThrowUtils.throwIf(request.isQueryAll() || request.isQueryPublic(),
                 ErrorCode.PARAMS_ERROR, "素材覆盖率分析仅支持指定店铺");
@@ -276,17 +290,7 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
             return Collections.emptyList();
         }
 
-        // 2. 查出店铺下所有带平台与素材类型的素材
-        // 注意：picture 按 spaceId 动态分表，必须带 spaceId
-        QueryWrapper<Picture> pictureQueryWrapper = new QueryWrapper<>();
-        pictureQueryWrapper.select("productId", "platform", "assetType")
-                .eq("spaceId", spaceId)
-                .isNotNull("productId")
-                .isNotNull("platform")
-                .isNotNull("assetType");
-        List<Picture> pictureList = pictureService.getBaseMapper().selectList(pictureQueryWrapper);
-
-        // 3. 构造「平台 + SKU + 素材类型」已具备的集合
+        List<Picture> pictureList = deliveryService.eligible(spaceId, null);
         Set<String> ownedSet = pictureList.stream()
                 .map(p -> p.getPlatform() + "#" + p.getProductId() + "#" + p.getAssetType())
                 .collect(Collectors.toSet());
@@ -323,7 +327,7 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
     @Override
     public List<SpaceMissingAnalyzeResponse> getSpaceMissingAnalyze(SpaceMissingAnalyzeRequest request, User loginUser) {
         ThrowUtils.throwIf(request == null, ErrorCode.PARAMS_ERROR);
-        checkAnalyzeAuth(request, loginUser);
+        checkBoardAccess(request.getSpaceId(), loginUser);
         ThrowUtils.throwIf(request.isQueryAll() || request.isQueryPublic(),
                 ErrorCode.PARAMS_ERROR, "素材缺口分析仅支持指定店铺");
         Long spaceId = request.getSpaceId();
@@ -337,14 +341,7 @@ public class SpaceAnalyzeServiceImpl extends ServiceImpl<SpaceMapper, Space>
             return Collections.emptyList();
         }
 
-        // 2. 查出已具备的平台 + SKU + 素材类型组合
-        QueryWrapper<Picture> pictureQueryWrapper = new QueryWrapper<>();
-        pictureQueryWrapper.select("productId", "platform", "assetType")
-                .eq("spaceId", spaceId)
-                .isNotNull("productId")
-                .isNotNull("platform")
-                .isNotNull("assetType");
-        List<Picture> pictureList = pictureService.getBaseMapper().selectList(pictureQueryWrapper);
+        List<Picture> pictureList = deliveryService.eligible(spaceId, null);
         Set<String> ownedSet = pictureList.stream()
                 .map(p -> p.getPlatform() + "#" + p.getProductId() + "#" + p.getAssetType())
                 .collect(Collectors.toSet());

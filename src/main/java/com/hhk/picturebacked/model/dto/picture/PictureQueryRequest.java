@@ -130,6 +130,7 @@ public class PictureQueryRequest extends PageRequest implements Serializable {
      * 来源原图 id
      */
     private Long sourceId;
+    private Boolean originalsOnly;
 
     private static final long serialVersionUID = 1L;
 }

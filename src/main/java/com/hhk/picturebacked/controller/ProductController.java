@@ -138,11 +138,18 @@ public class ProductController {
         // 查询商品，拿到所属空间做权限校验
         Product product = productService.getById(productId);
         ThrowUtils.throwIf(product == null, ErrorCode.NOT_FOUND_ERROR, "商品不存在");
+        ThrowUtils.throwIf(!product.getSpaceId().equals(pictureQueryRequest.getSpaceId()), ErrorCode.NO_AUTH_ERROR);
         // 强制按商品所属空间过滤，避免跨店查图
         pictureQueryRequest.setProductId(productId);
         pictureQueryRequest.setSpaceId(product.getSpaceId());
-        Page<Picture> picturePage = pictureService.page(
-                new Page<>(1, 100), pictureService.getQueryWrapper(pictureQueryRequest));
+        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Picture> query =
+                pictureService.getQueryWrapper(pictureQueryRequest);
+        if (Boolean.TRUE.equals(pictureQueryRequest.getOriginalsOnly())) {
+            query.and(q -> q.isNull("sourceId").or().eq("sourceId", 0))
+                    .and(q -> q.isNull("reviewStatus").or().ne("reviewStatus", 2))
+                    .orderByDesc("reviewStatus", "createTime");
+        }
+        Page<Picture> picturePage = pictureService.page(new Page<>(1, 100), query);
         return ResultUtils.success(pictureService.getpictureVOList(picturePage, request).getRecords());
     }
 }
