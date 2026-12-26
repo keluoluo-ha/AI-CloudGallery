@@ -1,0 +1,175 @@
+/**
+ * 跨境电商素材中台 - 全局主题
+ * 主色：深蓝（专业、后台感）
+ * 强调色：橙（价格/操作/警示）
+ */
+
+:root {
+  /* 品牌主色 */
+  --ec-primary: #1a56db;
+  --ec-primary-hover: #2456c8;
+  --ec-primary-active: #163f9c;
+  --ec-primary-bg: #eef3ff;
+
+  /* 强调色 */
+  --ec-accent: #ff7a45;
+  --ec-accent-bg: #fff3ec;
+
+  /* 语义色 */
+  --ec-success: #16a34a;
+  --ec-success-bg: #f0fdf4;
+  --ec-warning: #f59e0b;
+  --ec-warning-bg: #fffbeb;
+  --ec-danger: #ef4444;
+  --ec-danger-bg: #fef2f2;
+
+  /* 中性色 */
+  --ec-text: #16202e;
+  --ec-text-secondary: #5b6b7f;
+  --ec-text-tertiary: #93a1b1;
+  --ec-border: #e6ebf2;
+  --ec-border-light: #f0f3f7;
+  --ec-bg-page: #f5f7fa;
+  --ec-bg-card: #ffffff;
+
+  /* 布局 */
+  --ec-radius: 8px;
+  --ec-radius-sm: 6px;
+  --ec-shadow: 0 1px 2px rgba(22, 32, 46, 0.04), 0 4px 12px rgba(22, 32, 46, 0.06);
+  --ec-shadow-hover: 0 4px 16px rgba(26, 86, 219, 0.12);
+}
+
+/* ---------- Ant Design 主题覆盖 ---------- */
+.ant-btn-primary {
+  background: var(--ec-primary);
+  border-color: var(--ec-primary);
+  box-shadow: none;
+}
+
+.ant-btn-primary:not(:disabled):not(.ant-btn-disabled):hover {
+  background: var(--ec-primary-hover);
+  border-color: var(--ec-primary-hover);
+}
+
+.ant-btn-primary:not(:disabled):not(.ant-btn-disabled):active {
+  background: var(--ec-primary-active);
+  border-color: var(--ec-primary-active);
+}
+
+.ant-btn-default {
+  border-color: var(--ec-border);
+}
+
+.ant-btn-default:not(:disabled):not(.ant-btn-disabled):hover {
+  border-color: var(--ec-primary);
+  color: var(--ec-primary);
+}
+
+.ant-btn-text:not(:disabled):not(.ant-btn-disabled):hover {
+  color: var(--ec-primary);
+}
+
+/* 链接按钮 */
+.ant-btn-link {
+  color: var(--ec-primary);
+}
+
+/* 菜单 */
+.ant-menu-item-selected {
+  background: var(--ec-primary-bg) !important;
+  color: var(--ec-primary) !important;
+  font-weight: 600;
+}
+
+.ant-menu-item-selected::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--ec-primary);
+  border-radius: 0 2px 2px 0;
+}
+
+/* 卡片 */
+.ant-card {
+  border-color: var(--ec-border);
+  border-radius: var(--ec-radius);
+  box-shadow: var(--ec-shadow);
+}
+
+/* 表格 */
+.ant-table-thead > tr > th {
+  background: #fafbfd;
+  font-weight: 600;
+  color: var(--ec-text);
+}
+
+/* 标签 */
+.ant-tag {
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+/* 输入框 / 选择器 */
+.ant-input:focus,
+.ant-input-focused,
+.ant-select-focused .ant-select-selector {
+  border-color: var(--ec-primary) !important;
+  box-shadow: 0 0 0 2px rgba(26, 86, 219, 0.1) !important;
+}
+
+/* 进度条 */
+.ant-progress-text {
+  color: var(--ec-text);
+  font-weight: 600;
+}
+
+/* 分页 */
+.ant-pagination .ant-pagination-item-active {
+  border-color: var(--ec-primary);
+}
+
+.ant-pagination .ant-pagination-item-active a {
+  color: var(--ec-primary);
+}
+
+/* 标签页 */
+.ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--ec-primary);
+}
+
+.ant-tabs-ink-bar {
+  background: var(--ec-primary);
+}
+
+/* 描述列表 */
+.ant-descriptions-item-label {
+  color: var(--ec-text-secondary);
+  font-weight: 500;
+}
+
+/* 弹窗 */
+.ant-modal-content {
+  border-radius: 10px;
+}
+
+/* 全局滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4dae3;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b8c1cd;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
